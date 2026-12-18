@@ -45,10 +45,15 @@ async function customFetch<T>(endpoint: string, options: RequestInit = {}): Prom
     headers['Content-Type'] = 'application/json';
   }
 
-  let response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Check your internet connection or wait for the server to wake up, then try again.');
+  }
 
   // Attempt refresh on 401
   if (response.status === 401 && getRefreshToken()) {
@@ -90,7 +95,9 @@ async function customFetch<T>(endpoint: string, options: RequestInit = {}): Prom
         errorDetail = typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail ?? err);
       }
     } catch {
-      errorDetail = response.statusText;
+      errorDetail = response.status >= 500
+        ? `The server could not finish this request (HTTP ${response.status}). It may be restarting or out of memory - please try again in a minute.`
+        : (response.statusText || `Request failed (HTTP ${response.status})`);
     }
     throw new Error(errorDetail);
   }

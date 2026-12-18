@@ -127,6 +127,9 @@ def _prepare_image(image_path: str) -> np.ndarray:
 # instead of acting on an uncertain prediction.
 LOW_CONFIDENCE_THRESHOLD = 60.0
 
+# Longest we wait for the LLM advisory before using the built-in advisory.
+ADVISORY_TIMEOUT_S = float(os.environ.get("ADVISORY_TIMEOUT_S", "20"))
+
 
 def _find_backbone(model):
     """Return the nested EfficientNet backbone if the model wraps one."""
@@ -400,7 +403,11 @@ def _generate_advisory_sync(disease: str, confidence: float) -> Dict[str, Any]:
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=api_key)
+    # Hard HTTP timeout so a slow Gemini response cannot stall a diagnosis.
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=int(ADVISORY_TIMEOUT_S * 1000)),
+    )
     prompt = ADVISORY_PROMPT_TEMPLATE.format(
         disease=disease,
         confidence=confidence,
@@ -438,10 +445,9 @@ def _generate_advisory_sync(disease: str, confidence: float) -> Dict[str, Any]:
 async def get_agricultural_advisory(disease: str, confidence: float) -> Dict[str, Any]:
     """Generate a fresh advisory for the supplied ML result."""
     try:
-        return await asyncio.to_thread(
-            _generate_advisory_sync,
-            disease,
-            confidence,
+        return await asyncio.wait_for(
+            asyncio.to_thread(_generate_advisory_sync, disease, confidence),
+            timeout=ADVISORY_TIMEOUT_S + 5,
         )
     except Exception as exc:
         fallback = FALLBACK_ADVISORIES.get(disease, {

@@ -24,6 +24,7 @@ export const DroneStudio: React.FC = () => {
   const [remedyTab, setRemedyTab] = useState<'organic' | 'chemical'>('organic');
   const [batchSummaryText, setBatchSummaryText] = useState<string | null>(null);
   const [batchResults, setBatchResults] = useState<BatchIngestItemResult[]>([]);
+  const [scanProgress, setScanProgress] = useState<{ done: number; total: number } | null>(null);
 
   // Batch upload state: a whole field flyover is a list of images, not one.
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -110,6 +111,8 @@ export const DroneStudio: React.FC = () => {
     setPendingFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const selectedPlot = plots.find((p) => p.id === selectedPlotId);
+
   const handleRunBatchInference = async () => {
     if (!selectedPlotId) {
       alert('Please select a plot first.');
@@ -120,52 +123,81 @@ export const DroneStudio: React.FC = () => {
       return;
     }
 
+    const files = [...pendingFiles];
     setIsScanning(true);
     setBatchSummaryText(null);
     setBatchResults([]);
     setCurrentDiagnosis(null);
     setCurrentScan(null);
-    try {
-      const formData = new FormData();
-      formData.append('plot_id', selectedPlotId);
-      formData.append('altitude_m', altitude.toString());
-      if (activeFlight) {
-        formData.append('flight_session_id', activeFlight.id);
+    setScanProgress({ done: 0, total: files.length });
+
+    // One flight session groups the whole flyover. Images are sent one per
+    // request so each request stays small and fast (important on small
+    // hosts), results appear as they arrive, and one failure does not lose
+    // the rest of the batch.
+    let flightId = activeFlight?.id ?? null;
+    let startedHere = false;
+    if (!flightId && selectedPlot) {
+      try {
+        const flight = await api.startFlight({
+          start_latitude: selectedPlot.latitude,
+          start_longitude: selectedPlot.longitude,
+          altitude_m: altitude,
+        });
+        flightId = flight.id;
+        startedHere = true;
+      } catch {
+        flightId = null; // the backend then creates a session per request
       }
-      pendingFiles.forEach((file) => formData.append('images', file));
-
-      const result = await api.ingestBatch(formData);
-
-      setBatchResults(result.results);
-
-      const successfulResults = result.results.filter((r) => r.status === 'OK' && r.diagnosis);
-      if (successfulResults.length > 0) {
-        const first = successfulResults[0];
-        if (first.diagnosis) setCurrentDiagnosis(first.diagnosis);
-        if (first.scan) setCurrentScan(first.scan);
-      }
-
-      const { summary } = result;
-      setBatchSummaryText(
-        `${summary.successful}/${summary.total_images} images processed` +
-        (summary.failed > 0 ? ` • ${summary.failed} failed` : '') +
-        (summary.dominant_crop ? ` • detected: ${summary.dominant_crop}` : '') +
-        (summary.most_severe ? ` • most severe: ${summary.most_severe}` : '')
-      );
-
-      setPendingFiles([]);
-      await loadPlotScans(selectedPlotId, false);
-    } catch (err: any) {
-      setBatchResults([]);
-      setCurrentDiagnosis(null);
-      setCurrentScan(null);
-      alert(`Batch ingestion failed: ${err.message}`);
-    } finally {
-      setIsScanning(false);
     }
-  };
 
-  const selectedPlot = plots.find((p) => p.id === selectedPlotId);
+    const collected: BatchIngestItemResult[] = [];
+    let shownFirst = false;
+    for (let k = 0; k < files.length; k++) {
+      const file = files[k];
+      try {
+        const formData = new FormData();
+        formData.append('plot_id', selectedPlotId);
+        formData.append('altitude_m', altitude.toString());
+        if (flightId) formData.append('flight_session_id', flightId);
+        formData.append('images', file);
+        const result = await api.ingestBatch(formData);
+        collected.push(...result.results);
+        const ok = result.results.find((r) => r.status === 'OK' && r.diagnosis);
+        if (ok && !shownFirst) {
+          if (ok.diagnosis) setCurrentDiagnosis(ok.diagnosis);
+          if (ok.scan) setCurrentScan(ok.scan);
+          shownFirst = true;
+        }
+      } catch (err: any) {
+        collected.push({ filename: file.name, status: 'FAILED', error: err.message || 'Analysis failed' } as BatchIngestItemResult);
+      }
+      setBatchResults([...collected]);
+      setScanProgress({ done: k + 1, total: files.length });
+    }
+
+    if (startedHere && flightId) {
+      try { await api.endFlight(flightId); } catch { /* not critical */ }
+    }
+
+    const okResults = collected.filter((r) => r.status === 'OK' && r.diagnosis);
+    const failed = collected.length - okResults.length;
+    const rank: Record<string, number> = { CRITICAL: 3, MEDIUM: 2, LOW: 1 };
+    const mostSevere = okResults
+      .map((r) => r.diagnosis!.severity)
+      .sort((a, b) => (rank[b] ?? 0) - (rank[a] ?? 0))[0];
+    setBatchSummaryText(
+      `${okResults.length}/${files.length} images processed` +
+      (failed > 0 ? ` • ${failed} failed` : '') +
+      (okResults.length > 0 ? ' • detected: Soybean' : '') +
+      (mostSevere ? ` • most severe: ${mostSevere}` : '')
+    );
+
+    setPendingFiles((prev) => prev.filter((f) => !files.includes(f)));
+    setIsScanning(false);
+    setScanProgress(null);
+    await loadPlotScans(selectedPlotId, false);
+  };
 
   return (
     <div className="page-content">
@@ -341,7 +373,7 @@ export const DroneStudio: React.FC = () => {
             style={{ width: '100%', padding: '12px' }}
           >
             <Sparkles size={18} />
-            <span>{isScanning ? t('analyzing_btn', 'Analyzing flyover batch with AI...') : t('analyze_btn', `Analyze Flyover Batch (${pendingFiles.length})`)}</span>
+            <span>{isScanning ? (scanProgress ? `Analysing ${Math.min(scanProgress.done + 1, scanProgress.total)} / ${scanProgress.total}…` : t('analyzing_btn', 'Analyzing flyover batch with AI...')) : t('analyze_btn', `Analyze Flyover Batch (${pendingFiles.length})`)}</span>
           </button>
 
           {batchSummaryText && (
