@@ -35,10 +35,11 @@ async def test_demo_account_seeds_every_module():
         headers = {"Authorization": f"Bearer {token}"}
 
         plots_res = await client.get("/api/v1/crops/plots", headers=headers)
-        assert len(plots_res.json()) == 4
+        assert len(plots_res.json()) == 2
 
         crops = (await client.get("/api/v1/crops", headers=headers)).json()
-        assert len(crops) == 4
+        assert len(crops) == 2
+        assert all(c["name"] == "Soybean" for c in crops)
         assert all(c["current_gdd"] > 0 for c in crops)
 
         summary = (await client.get("/api/v1/khata/summary", headers=headers)).json()
@@ -46,14 +47,13 @@ async def test_demo_account_seeds_every_module():
         assert float(summary["total_expense"]) > 0
 
         labor = (await client.get("/api/v1/khata/labor", headers=headers)).json()
-        assert len(labor) == 4
+        assert len(labor) == 3
 
-        cotton_crop_id = next(c["id"] for c in crops if c["name"] == "Cotton")
-        scans = (await client.get(f"/api/v1/drone/scans/{cotton_crop_id}", headers=headers)).json()
-        assert len(scans) == 2
-        assert all(s["diagnosis"] is not None for s in scans)
+        flights = (await client.get("/api/v1/drone/flights", headers=headers)).json()
+        assert len(flights) == 1
 
-        kcc = await client.get(f"/api/v1/khata/kcc-report/{cotton_crop_id}", headers=headers)
+        soy_crop_id = crops[0]["id"]
+        kcc = await client.get(f"/api/v1/khata/kcc-report/{soy_crop_id}", headers=headers)
         assert kcc.status_code == 200
         assert float(kcc.json()["eligible_kcc_credit_limit"]) > 0
 
@@ -68,7 +68,7 @@ async def test_demo_seeding_is_idempotent():
         assert len(users) == 1
 
         plots = (await db.execute(select(FarmPlot).where(FarmPlot.user_id == users[0].id))).scalars().all()
-        assert len(plots) == 4
+        assert len(plots) == 2
 
 
 @pytest.mark.asyncio

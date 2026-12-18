@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { NavigationTab } from './Sidebar';
-import { ChevronRight, Wind, CloudRain, CheckCircle, Sun, Moon, Globe } from 'lucide-react';
+import { ChevronRight, Wind, CloudRain, CheckCircle, Sun, Moon, Globe, Menu } from 'lucide-react';
 import { api } from '../../services/api';
 import type { WeatherAdvisory } from '../../services/types';
 import { useTheme } from '../../context/ThemeContext';
@@ -10,9 +10,10 @@ import type { SupportedLanguage } from '../../i18n/translations';
 interface NavbarProps {
   currentTab: NavigationTab;
   plotName?: string;
+  onOpenMenu?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ currentTab, plotName = "North Cotton Plot" }) => {
+export const Navbar: React.FC<NavbarProps> = ({ currentTab, plotName = "My Field", onOpenMenu }) => {
   const [advisory, setAdvisory] = useState<WeatherAdvisory | null>(null);
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage, t, languages } = useLanguage();
@@ -61,20 +62,25 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, plotName = "North Co
 
   return (
     <header className="top-navbar">
-      {/* Breadcrumbs */}
-      <div className="breadcrumbs">
-        <span>Farming Assist</span>
-        <ChevronRight size={14} />
-        <span className="current">{tabLabels[currentTab]}</span>
+      <div className="navbar-left">
+        <button type="button" className="mobile-menu-btn" onClick={onOpenMenu} aria-label="Open menu">
+          <Menu size={20} />
+        </button>
+        {/* Breadcrumbs */}
+        <div className="breadcrumbs">
+          <span className="navbar-hide-sm">Farming Assist</span>
+          <ChevronRight size={14} className="navbar-hide-sm" />
+          <span className="current">{tabLabels[currentTab]}</span>
+        </div>
       </div>
 
       {/* Quick Status & Control Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div className="navbar-actions">
         {/* Spray Condition Badge */}
-        {renderSprayBadge()}
+        <div className="navbar-hide-sm">{renderSprayBadge()}</div>
 
         {/* Active Farm Plot Tag */}
-        <div style={{
+        <div className="navbar-hide-md" style={{
           display: 'flex',
           alignItems: 'center',
           gap: '8px',

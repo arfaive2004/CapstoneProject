@@ -260,7 +260,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigateTab }) => {
                 {t('growth_meter', 'Physiological Growth Meter (GDD)')}
               </h3>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                {t('growth_sub', 'Open-Meteo temperature integration from sowing date')} ({selectedCrop?.sowing_date || '2026-06-15'})
+                {t('growth_sub', 'Open-Meteo temperature integration from sowing date')} ({selectedCrop?.sowing_date || '—'})
               </p>
             </div>
             <button
@@ -275,24 +275,25 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigateTab }) => {
           </div>
 
           <GDDGauge
-            currentGDD={gddData?.current_gdd || 450}
-            targetGDD={gddData?.target_gdd || 1800}
-            stageName={gddData?.current_stage || 'Squaring Phase'}
+            currentGDD={gddData?.current_gdd || 0}
+            targetGDD={gddData?.target_gdd || 1400}
+            stageName={gddData?.current_stage || 'No crop yet'}
           />
 
           {/* Growth Stage Milestones */}
           <div style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              <span>Emergence (120)</span>
-              <span>Squaring (600)</span>
-              <span>Flowering (1200)</span>
-              <span>Maturity (1800)</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 10px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              <span>Emergence (0)</span>
+              <span>Vegetative (180)</span>
+              <span>Flowering (550)</span>
+              <span>Seed fill (950)</span>
+              <span>Maturity (1300)</span>
             </div>
-            <div style={{ height: '8px', background: 'rgba(255, 255, 255, 0.08)', borderRadius: '4px', overflow: 'hidden' }}>
+            <div style={{ height: '8px', background: 'var(--glass-border)', borderRadius: '4px', overflow: 'hidden' }}>
               <div
                 style={{
                   height: '100%',
-                  width: `${gddData?.progress_percentage || 25}%`,
+                  width: `${gddData?.progress_percentage || 0}%`,
                   background: 'linear-gradient(90deg, var(--palette-3), var(--palette-1))',
                   borderRadius: '4px',
                   transition: 'width 0.8s ease-in-out'

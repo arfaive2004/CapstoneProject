@@ -15,6 +15,7 @@ const AppContent: React.FC = () => {
   const { user, loading } = useAuth();
   const { t } = useLanguage();
   const [currentTab, setCurrentTab] = useState<NavigationTab>('dashboard');
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (loading) {
     return (
@@ -40,16 +41,16 @@ const AppContent: React.FC = () => {
     return <AuthPage />;
   }
 
-  const plotName = user.plots && user.plots.length > 0 ? user.plots[0].name : "Farmer's Field";
+  const plotName = user.plots && user.plots.length > 0 ? user.plots[0].name : 'My Field';
 
   return (
     <div className="app-container">
       {/* Sidebar with dynamic active route indicator */}
-      <Sidebar currentTab={currentTab} onSelectTab={setCurrentTab} />
+      <Sidebar currentTab={currentTab} onSelectTab={setCurrentTab} open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       {/* Main Workspace Area */}
       <div className="main-wrapper">
-        <Navbar currentTab={currentTab} plotName={plotName} />
+        <Navbar currentTab={currentTab} plotName={plotName} onOpenMenu={() => setMenuOpen(true)} />
 
         <main style={{ flex: 1 }}>
           {currentTab === 'dashboard' && <Dashboard onNavigateTab={setCurrentTab} />}

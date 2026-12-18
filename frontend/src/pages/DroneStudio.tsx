@@ -513,7 +513,7 @@ export const DroneStudio: React.FC = () => {
                   </div>
                   {currentDiagnosis.raw_inference_metadata?.gradcam_url && (
                     <div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                      <div className="form-grid-2" style={{ gap: '8px' }}>
                         {currentScan?.image_path && (
                           <figure style={{ margin: 0 }}>
                             <img src={currentScan.image_path} alt="Original capture" style={{ width: '100%', borderRadius: '6px', display: 'block' }} />

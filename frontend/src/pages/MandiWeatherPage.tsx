@@ -140,7 +140,7 @@ export const MandiWeatherPage: React.FC = () => {
                 className="glass-input"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                style={{ width: '220px', paddingLeft: '32px' }}
+                style={{ width: '100%', maxWidth: '220px', paddingLeft: '32px' }}
               />
               <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             </div>

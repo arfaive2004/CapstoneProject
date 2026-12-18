@@ -15,7 +15,7 @@ export const GDDGauge: React.FC<GDDGaugeProps> = ({
 }) => {
   const radius = 70;
   const circumference = 2 * Math.PI * radius;
-  const progressRatio = Math.min(1.0, Math.max(0.0, currentGDD / (targetGDD || 1800)));
+  const progressRatio = Math.min(1.0, Math.max(0.0, currentGDD / (targetGDD || 1400)));
   const strokeDashoffset = circumference - progressRatio * circumference;
   const percentage = Math.round(progressRatio * 100);
 
@@ -35,7 +35,7 @@ export const GDDGauge: React.FC<GDDGaugeProps> = ({
           cx="90"
           cy="90"
           r={radius}
-          stroke="rgba(255, 255, 255, 0.07)"
+          stroke="var(--glass-border)"
           strokeWidth="12"
           fill="none"
         />
@@ -57,7 +57,7 @@ export const GDDGauge: React.FC<GDDGaugeProps> = ({
 
       {/* Center Metrics Content */}
       <div style={{ position: 'absolute', textAlign: 'center', pointerEvents: 'none' }}>
-        <div style={{ fontSize: '1.6rem', fontWeight: 700, color: '#f8fafc', lineHeight: 1.1 }} className="font-mono">
+        <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.1 }} className="font-mono">
           {Math.round(currentGDD)}
         </div>
         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>

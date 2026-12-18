@@ -439,7 +439,7 @@ export const KhataPage: React.FC = () => {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="form-grid-2" style={{ gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>
                     Amount (₹)
@@ -534,7 +534,7 @@ export const KhataPage: React.FC = () => {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+              <div className="form-grid-3" style={{ gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>
                     Daily Wage (₹)
@@ -608,7 +608,7 @@ export const KhataPage: React.FC = () => {
               gap: '14px',
               fontSize: '0.88rem'
             }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="form-grid-2" style={{ gap: '10px' }}>
                 <div>
                   <span style={{ color: 'var(--text-muted)' }}>Borrower Farmer: </span>
                   <strong style={{ color: 'var(--text-primary)' }}>{kccReport.farmer_name}</strong>

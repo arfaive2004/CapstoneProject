@@ -15,9 +15,11 @@ export type NavigationTab = 'dashboard' | 'drone' | 'khata' | 'market';
 interface SidebarProps {
   currentTab: NavigationTab;
   onSelectTab: (tab: NavigationTab) => void;
+  open?: boolean;
+  onClose?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, open = false, onClose }) => {
   const { user, logout } = useAuth();
   const { t } = useLanguage();
 
@@ -29,7 +31,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab }) => 
   ] as const;
 
   return (
-    <aside className="sidebar">
+    <>
+    {open && <div className="sidebar-overlay" onClick={onClose} aria-hidden="true" />}
+    <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Main navigation">
       {/* Brand Header */}
       <div className="brand-header">
         <div className="brand-icon">
@@ -53,7 +57,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab }) => 
           return (
             <button
               key={item.id}
-              onClick={() => onSelectTab(item.id)}
+              onClick={() => { onSelectTab(item.id); onClose?.(); }}
+              aria-current={isActive ? 'page' : undefined}
               className={`nav-item ${isActive ? 'active' : ''}`}
               style={{ background: 'none', border: 'none', width: '100%', textAlign: 'left' }}
             >
@@ -102,6 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab }) => 
         </div>
       )}
     </aside>
+    </>
   );
 };
 
