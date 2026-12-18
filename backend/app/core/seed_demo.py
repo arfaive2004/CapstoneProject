@@ -30,7 +30,6 @@ from app.models.drone import DiseaseDiagnosis, DroneFlight, DroneScan
 from app.models.khata import KhataTransaction, LaborRecord
 from app.models.user import FarmPlot, User
 from app.services.agronomy import calculate_cumulative_gdd
-from app.services.vision_ai import analyze_field_image
 
 logger = logging.getLogger("seed_demo")
 
@@ -148,28 +147,37 @@ async def _add_labor(
 async def _add_drone_scan(
     db, flight_id: str, plot: FarmPlot, crop: Crop, lesion_ratio: float, captured_days_ago: int
 ) -> None:
-    """Generates a realistic synthetic field photo for this crop at the
-    given disease severity, then runs it through the REAL vision pipeline
-    (analyze_field_image) exactly as a farmer's upload would be -- crop
-    identification, growth-stage estimate, and disease diagnosis are all
-    genuinely computed, not hand-written."""
+    """Generate a realistic-looking synthetic demo scan. Production uploads
+    are handled by the real soybean UAV model in routers/drone.py; seed data
+    stays synthetic so application startup does not invoke the model or LLM."""
     filename = f"demo_{crop.id}_{uuid.uuid4().hex[:8]}.jpg"
     abs_path = os.path.join(settings.UPLOAD_DIR, filename)
     _make_field_capture_image(abs_path, crop.name, lesion_ratio)
 
-    ai_result = await analyze_field_image(abs_path)
-    detected_crop_name = ai_result.get("crop_name", "Unidentified Crop")
-
-    # Same matching rule production uses (routers/drone.py _match_crop_on_plot):
-    # link to the registered crop only if the detected name matches it.
-    matched_crop_id = crop.id if (
-        crop.name.lower() in detected_crop_name.lower() or detected_crop_name.lower() in crop.name.lower()
-    ) else None
-    if matched_crop_id is None:
-        logger.warning(
-            "Demo seed: vision pipeline detected '%s' for a %s image -- crop_id left unmatched, same as production would.",
-            detected_crop_name, crop.name,
-        )
+    # Demo records are deliberately synthetic and are not passed through the
+    # production soybean classifier or Gemini. This prevents application startup
+    # from consuming model/LLM resources and avoids presenting a synthetic
+    # cotton/wheat/rice image as a genuine soybean-model inference. Real user
+    # uploads always go through the production pipeline in routers/drone.py.
+    detected_crop_name = crop.name
+    matched_crop_id = crop.id
+    disease_name = "Healthy" if lesion_ratio < 0.08 else "Demo Synthetic Field Finding"
+    confidence = 100.0
+    severity = "LOW" if lesion_ratio < 0.08 else ("CRITICAL" if lesion_ratio > 0.30 else "MEDIUM")
+    ai_result = {
+        "crop_name": detected_crop_name,
+        "crop_confidence": 100.0,
+        "disease_name": disease_name,
+        "confidence_score": confidence,
+        "severity": severity,
+        "affected_quadrant": "Synthetic demo capture",
+        "growth_stage": None,
+        "growth_stage_confidence": None,
+        "organic_remedy": "Demo data only — run a real soybean UAV image for live treatment guidance.",
+        "chemical_remedy": "Demo data only — run a real soybean UAV image for live treatment guidance.",
+        "preventive_plan": "Demo data only — run a real soybean UAV image for live treatment guidance.",
+        "raw_inference_metadata": {"engine": "demo_seed", "status": "synthetic_demo"},
+    }
 
     scan = DroneScan(
         flight_id=flight_id,

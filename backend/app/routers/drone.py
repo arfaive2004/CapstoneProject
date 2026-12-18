@@ -25,7 +25,7 @@ from app.schemas.drone import (
     FlightSummaryPin,
     FlightSummaryResponse,
 )
-from app.services.vision_ai import analyze_field_image
+from app.services.vision_ai import ModelInferenceError, analyze_field_image, soybean_model_status
 
 router = APIRouter(prefix="/drone", tags=["Drone Ingestion & Vision AI"])
 
@@ -238,6 +238,17 @@ def _summarize(diagnoses: List[DiseaseDiagnosis], detected_names: List[str]) -> 
 
 # --- Drone Image Ingestion & AI Vision Pipeline ---
 
+@router.get("/ai/status")
+async def soybean_ai_status(current_user: User = Depends(get_current_user)):
+    """Return model-path and loaded-state diagnostics for Drone Studio.
+
+    This endpoint never calls Gemini and never performs an image inference.
+    It exists so a local deployment can distinguish a model/runtime problem
+    from a frontend display problem.
+    """
+    del current_user
+    return soybean_model_status()
+
 @router.post("/ingest", response_model=DroneIngestResponse, status_code=status.HTTP_201_CREATED)
 async def ingest_drone_frame(
     plot_id: str = Form(...),
@@ -263,9 +274,15 @@ async def ingest_drone_frame(
             flight_session_id = None
 
     file_bytes = await image.read()
-    scan, diagnosis = await _process_one_capture(
-        db, plot, flight_session_id, altitude_m, image.filename or "capture.jpg", file_bytes
-    )
+    try:
+        scan, diagnosis = await _process_one_capture(
+            db, plot, flight_session_id, altitude_m, image.filename or "capture.jpg", file_bytes
+        )
+    except ModelInferenceError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
     await db.commit()
     await db.refresh(scan)
     await db.refresh(diagnosis)
@@ -286,13 +303,11 @@ async def ingest_drone_batch(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Ingest an entire field flyover in one call: every photo captured during
-    one pass over a plot, submitted together. Each image is run through the
-    same auto-detection pipeline as /ingest (crop ID, growth stage, disease)
-    independently, and the results are rolled up into a field-level summary
-    (dominant crop, severity distribution, most severe finding). If no
-    flight_session_id is given, a new flight is created automatically to
-    group the batch and is marked COMPLETED once processing finishes.
+    Ingest an entire field flyover in one call. Each uploaded image is saved,
+    classified by the trained soybean UAV model, and paired with the Gemini
+    agricultural advisory. Results are returned per image and rolled up into
+    a field-level summary. If no flight_session_id is supplied, a new flight
+    is created automatically and marked COMPLETED after processing.
     """
     plot = await _get_owned_plot(db, plot_id, current_user.id)
 
@@ -342,6 +357,15 @@ async def ingest_drone_batch(
             ))
             successful_diagnoses.append(diagnosis)
             successful_crop_names.append(scan.detected_crop_name or "Unidentified Crop")
+        except ModelInferenceError as exc:
+            # Surface ML loading/inference failures to the caller instead of
+            # silently returning a failed item and leaving the UI showing an
+            # older diagnosis from the plot history.
+            results.append(BatchIngestItemResult(
+                filename=upload.filename or "capture.jpg",
+                status="FAILED",
+                error=str(exc),
+            ))
         except Exception as exc:
             results.append(BatchIngestItemResult(
                 filename=upload.filename or "capture.jpg",

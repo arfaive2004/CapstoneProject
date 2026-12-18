@@ -33,7 +33,7 @@ class DiagnosisResponse(BaseModel):
     organic_remedy: str
     chemical_remedy: str
     preventive_plan: str
-    raw_inference_metadata: Dict[str, Any] = {}
+    raw_inference_metadata: Dict[str, Any] = Field(default_factory=dict)
     diagnosed_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -74,8 +74,8 @@ class BatchIngestSummary(BaseModel):
     successful: int
     failed: int
     dominant_crop: Optional[str] = None
-    crop_distribution: Dict[str, int] = {}
-    severity_distribution: Dict[str, int] = {}
+    crop_distribution: Dict[str, int] = Field(default_factory=dict)
+    severity_distribution: Dict[str, int] = Field(default_factory=dict)
     most_severe: Optional[str] = None
     average_confidence: Optional[float] = None
 
@@ -101,8 +101,8 @@ class FlightSummaryResponse(BaseModel):
     status: str
     total_scans: int
     dominant_crop: Optional[str] = None
-    crop_distribution: Dict[str, int] = {}
-    severity_distribution: Dict[str, int] = {}
+    crop_distribution: Dict[str, int] = Field(default_factory=dict)
+    severity_distribution: Dict[str, int] = Field(default_factory=dict)
     most_severe: Optional[str] = None
     average_confidence: Optional[float] = None
     pins: List[FlightSummaryPin]

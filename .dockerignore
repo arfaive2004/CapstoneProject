@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+backend/venv
+backend/.env
+backend/*.db
+backend/uploads/drone_images/*
+!backend/uploads/drone_images/.gitkeep
+.git
+.claude

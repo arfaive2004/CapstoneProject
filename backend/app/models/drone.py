@@ -49,7 +49,7 @@ class DiseaseDiagnosis(TimestampedBase):
     __tablename__ = "disease_diagnoses"
 
     scan_id: Mapped[str] = mapped_column(String(36), ForeignKey("drone_scans.id"), unique=True, nullable=False, index=True)
-    disease_name: Mapped[str] = mapped_column(String(100), nullable=False) # e.g. "Leaf Blight (Alternaria)", "Healthy Crop"
+    disease_name: Mapped[str] = mapped_column(String(100), nullable=False) # Soybean UAV classes: Healthy, Mosaic, Rust, Semilooper_Pest
     confidence_score: Mapped[float] = mapped_column(Float, nullable=False) # 0.0 to 100.0%
     severity: Mapped[str] = mapped_column(String(20), nullable=False) # "LOW", "MEDIUM", "CRITICAL"
     affected_quadrant: Mapped[str] = mapped_column(String(100), default="Canopy Center")

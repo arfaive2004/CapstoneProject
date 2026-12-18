@@ -40,20 +40,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigateTab }) => {
         setSelectedCrop(crop);
         const gdd = await api.calculateGDD(crop.id);
         setGddData(gdd);
-      } else if (fetchedPlots.length > 0) {
-        // Register default initial Cotton crop for demo convenience
-        const newCrop = await api.createCrop({
-          plot_id: fetchedPlots[0].id,
-          name: 'Cotton',
-          variety: 'Bt-II RCH-659',
-          sowing_date: '2026-06-15',
-          base_temperature_c: 15.6,
-          target_gdd: 1800.0
-        });
-        setCrops([newCrop]);
-        setSelectedCrop(newCrop);
-        const gdd = await api.calculateGDD(newCrop.id);
-        setGddData(gdd);
+      } else {
+        setSelectedCrop(null);
+        setGddData(null);
       }
     } catch (err) {
       console.error('Error loading dashboard:', err);
@@ -65,6 +54,45 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigateTab }) => {
   useEffect(() => {
     loadData();
   }, []);
+
+  // First-run setup: a new account has no plot or crop yet.
+  const [setup, setSetup] = useState({
+    plotName: 'Main Soybean Field',
+    area: '2.5',
+    latitude: '16.8524',
+    longitude: '74.5815',
+    soil: 'Black Cotton',
+    variety: 'JS-335',
+    sowingDate: '2026-07-05',
+  });
+  const [setupError, setSetupError] = useState('');
+  const [settingUp, setSettingUp] = useState(false);
+
+  const handleSetupFarm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSetupError('');
+    setSettingUp(true);
+    try {
+      const plot = plots[0] ?? await api.createPlot({
+        name: setup.plotName,
+        area_acres: parseFloat(setup.area),
+        latitude: parseFloat(setup.latitude),
+        longitude: parseFloat(setup.longitude),
+        soil_type: setup.soil,
+      });
+      await api.createCrop({
+        plot_id: plot.id,
+        name: 'Soybean',
+        variety: setup.variety,
+        sowing_date: setup.sowingDate,
+      });
+      await loadData();
+    } catch (err: any) {
+      setSetupError(err.message || 'Could not set up the field.');
+    } finally {
+      setSettingUp(false);
+    }
+  };
 
   const handleRecalculateGDD = async () => {
     if (!selectedCrop) return;
@@ -104,6 +132,52 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigateTab }) => {
           </button>
         </div>
       </div>
+
+      {/* First-run setup */}
+      {!refreshing && crops.length === 0 && (
+        <form onSubmit={handleSetupFarm} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              {plots.length === 0 ? 'Set up your soybean field' : 'Register your soybean crop'}
+            </h3>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '4px' }}>
+              The field's coordinates drive the weather forecast and the Growing Degree Day calculation.
+            </p>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
+            {plots.length === 0 && ([
+              ['plotName', 'Field name', 'text'],
+              ['area', 'Area (acres)', 'number'],
+              ['latitude', 'Latitude', 'number'],
+              ['longitude', 'Longitude', 'number'],
+              ['soil', 'Soil type', 'text'],
+            ] as const).map(([key, label, type]) => (
+              <label key={key} style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                {label}
+                <input className="glass-input" type={type} step="any" required value={setup[key]}
+                  onChange={(e) => setSetup({ ...setup, [key]: e.target.value })} />
+              </label>
+            ))}
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              Soybean variety
+              <input className="glass-input" type="text" required value={setup.variety}
+                onChange={(e) => setSetup({ ...setup, variety: e.target.value })} />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              Sowing date
+              <input className="glass-input" type="date" required value={setup.sowingDate}
+                onChange={(e) => setSetup({ ...setup, sowingDate: e.target.value })} />
+            </label>
+          </div>
+          {setupError && <div style={{ color: '#f87171', fontSize: '0.85rem' }}>{setupError}</div>}
+          <div>
+            <button type="submit" className="btn-primary" disabled={settingUp}>
+              <Sprout size={16} />
+              <span>{settingUp ? 'Setting up…' : plots.length === 0 ? 'Create field and crop' : 'Register crop'}</span>
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* 4 Stat Cards */}
       <div className="grid-4">

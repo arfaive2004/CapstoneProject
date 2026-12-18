@@ -17,9 +17,9 @@
 
 ### 1. 🛸 Autonomous Drone Studio & Field Vision AI
 - **Whole-Field Flyover Batches**: Upload every photo from one flyover pass in a single request — no per-photo crop selection. GPS is read straight from each photo's own EXIF geotag, falling back to the plot's recorded location only when a photo has none.
-- **Fully Auto-Detected**: Crop identification, growth-stage estimate, and disease/pest diagnosis are all inferred from the image itself, then rolled up into a field-level summary (dominant crop, severity distribution, most severe finding).
-- **Multimodal AI Analysis**: Integrates Google Gemini 1.5 Flash multimodal vision as the primary engine, with a genuine multi-step OpenCV fallback for offline/low-bandwidth use — Excess Green Index vegetation segmentation, adaptive per-image soil-colour subtraction, connected-component lesion/spot analysis, and leaf-shape contour classification (not a trained model; documented as a deterministic heuristic in the code).
-- **Prescriptions & Action Plans**: Identifies disease pathogens (e.g., Foliar Blight, Powdery Mildew), calculates leaf damage surface percentage, and delivers dual **Organic / Bio-Remedies** alongside certified **Agrochemical Formulations** and 7-day preventive field protocols.
+- **Soybean UAV Analysis**: The Drone Studio is now explicitly backed by the trained soybean UAV classifier. Each image is classified as Healthy, Mosaic, Rust, or Semilooper Pest; the model confidence is stored with the scan. Spatial disease localization is not claimed by this classifier.
+- **Soybean UAV Disease AI**: Uses the trained `soya_final_best.keras` EfficientNetB0 classifier on real UAV imagery to classify **Healthy, Mosaic, Rust, or Semilooper Pest** and return a model confidence score. The diagnosis is then passed to **Gemini `gemini-flash-latest`** for grounded treatment, medication guidance, containment, and prevention advice. The classifier is image-level; it does not claim pixel-level disease localization.
+- **Agricultural Advisory**: The ML diagnosis and confidence are passed to Gemini `gemini-flash-latest`, which generates treatment, containment and prevention guidance. Chemical guidance is instructed to defer to current locally registered product labels and agricultural advice; the classifier itself contains no medication database.
 - **Dynamic Radar HUD**: Rotating SVG radar scanner reflecting active flight telemetry and affected canopy sectors.
 
 ### 2. 🌡️ Growing Degree Day (GDD) Thermal Crop Stage Engine
@@ -74,7 +74,7 @@
                      ┌───────────────────┴──────┐ ┌──────┴──────────┐ ┌──────┴─────────────┐
                      ▼                          ▼ ▼                  ▼ ▼                     ▼
              ┌───────────────┐          ┌──────────────┐     ┌──────────────┐       ┌──────────────┐
-             │ SQLite / PG   │          │ Gemini Vision│     │  Open-Meteo  │       │  APMC Mandi  │
+             │ SQLite / PG   │          │ Gemini LLM   │     │  Open-Meteo  │       │  APMC Mandi  │
              │ Async Engine  │          │ AI Pathology │     │  Weather API │       │ Market Rates │
              └───────────────┘          └──────────────┘     └──────────────┘       └──────────────┘
 ```
@@ -86,6 +86,7 @@
 ```text
 Farming-Assist/
 ├── backend/
+│   ├── models/             # Trained ML artifacts (soya_final_best.keras)
 │   ├── app/
 │   │   ├── core/           # Security, native bcrypt, JWT, and async database engine
 │   │   ├── models/         # SQLAlchemy 2.0 async ORM models (User, Crop, Drone, Khata)
@@ -136,9 +137,9 @@ pip install -r requirements.txt
 # Configure environment variables — edit .env after copying:
 #   DATABASE_URL     -> your PostgreSQL connection string (or leave the
 #                        SQLite default for a zero-setup local run)
-#   GEMINI_API_KEY    -> from https://ai.google.dev (free tier). Without it,
-#                        the drone vision module falls back to a built-in
-#                        offline heuristic diagnosis engine automatically.
+#   GEMINI_API_KEY    -> from https://ai.google.dev. Used for the post-classification
+#                        agricultural treatment/containment advisory. The trained
+#                        soybean classifier itself runs locally from the bundled model.
 #   DATAGOV_API_KEY   -> optional, from https://data.gov.in — enables live
 #                        APMC Mandi prices. Without it, a static fallback
 #                        rate list is shown to all accounts.
@@ -219,8 +220,8 @@ npm run build
 | `POST` | `/api/v1/crops` | Register new crop with sowing date & base temp |
 | `GET` | `/api/v1/crops/{crop_id}/gdd` | Calculate cumulative GDD thermal units from Open-Meteo |
 | `POST` | `/api/v1/drone/flights/start` | Initiate autonomous drone mission |
-| `POST` | `/api/v1/drone/ingest` | Multipart upload of one aerial frame — plot-targeted, crop/stage/disease auto-detected |
-| `POST` | `/api/v1/drone/ingest-batch` | Multipart upload of an entire flyover (multiple images in one call) with a field-level summary |
+| `POST` | `/api/v1/drone/ingest` | Multipart upload of one drone frame — soybean disease classification + confidence + Gemini treatment advisory |
+| `POST` | `/api/v1/drone/ingest-batch` | Multipart upload of a soybean flyover batch; each image is classified and paired with treatment/containment guidance, with a field-level summary |
 | `GET` | `/api/v1/drone/flights/{flight_id}/summary` | Field-level rollup (dominant crop, severity distribution) for one flight |
 | `GET` | `/api/v1/drone/scans/by-plot/{plot_id}` | Full scan history for a plot, including unmatched crop detections |
 | `GET` | `/api/v1/drone/scans/{crop_id}` | Scan history matched to a specific registered crop |
@@ -231,5 +232,8 @@ npm run build
 | `GET` | `/api/v1/khata/kcc-report/{crop_id}`| Generate Kisan Credit Card bank loan appraisal |
 | `GET` | `/api/v1/market/prices` | Query APMC Mandi commodity rates and daily trends |
 | `GET` | `/api/v1/weather/forecast` | 7-day agricultural spray feasibility advisory |
+## Soybean UAV AI integration
 
+Drone Studio now uses the bundled `backend/models/soya_final_best.keras` EfficientNetB0 artifact for image-level soybean UAV classification. The model predicts exactly four learned conditions: `Healthy`, `Mosaic`, `Rust`, and `Semilooper_Pest`. The batch endpoint returns a per-image ML diagnosis and confidence; that exact diagnosis/confidence is then passed to the agricultural Gemini advisory layer configured as `gemini-flash-latest`. The classifier does not perform pixel-level segmentation or invent treatment dosage.
 
+For local diagnosis checks, authenticated clients can call `GET /api/v1/drone/ai/status` to confirm the model path and loaded state.

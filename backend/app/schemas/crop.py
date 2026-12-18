@@ -3,11 +3,12 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 class CropBase(BaseModel):
-    name: str = Field(..., json_schema_extra={"example": "Cotton"})
-    variety: Optional[str] = Field("Bt-II RCH-659", json_schema_extra={"example": "Bt-II RCH-659"})
-    sowing_date: date = Field(..., json_schema_extra={"example": "2026-06-15"})
-    base_temperature_c: Optional[float] = Field(15.6, json_schema_extra={"example": 15.6})
-    target_gdd: Optional[float] = Field(1800.0, json_schema_extra={"example": 1800.0})
+    name: str = Field(..., json_schema_extra={"example": "Soybean"})
+    variety: Optional[str] = Field(None, json_schema_extra={"example": "JS-335"})
+    sowing_date: date = Field(..., json_schema_extra={"example": "2026-07-05"})
+    # Left empty, the crop's own thermal calibration is used (soybean: 10 C, 1400 GDD).
+    base_temperature_c: Optional[float] = Field(None, json_schema_extra={"example": 10.0})
+    target_gdd: Optional[float] = Field(None, json_schema_extra={"example": 1400.0})
 
 class CropCreate(CropBase):
     plot_id: str

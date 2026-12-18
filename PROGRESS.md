@@ -10,7 +10,7 @@ This document tracks all development milestones, architectural decisions, test r
 | :--- | :--- | :--- | :--- |
 | **Module 1: Authentication & DB Engine** | ✅ Completed | `6b6be76` | PostgreSQL / SQLite async engine, Alembic migrations, native bcrypt security, JWT access/refresh tokens. |
 | **Module 2: Agronomy & Farm Ledger** | ✅ Completed | `d599e61` | Crop cycle tracking, Open-Meteo GDD thermal calculations, double-entry farm ledger, labor sub-ledger, KCC bank appraisal. |
-| **Module 3: Drone AI Vision Pathology** | ✅ Completed | `203188e` | Drone telemetry ingestion, Gemini 2.5 Vision plant doctor with agronomic heuristic fallback, organic/chemical prescriptions. |
+| **Module 3: Drone AI Vision Pathology** | ✅ Completed | `203188e` | Drone telemetry ingestion, trained soybean UAV EfficientNetB0 classifier, Gemini `gemini-flash-latest` agricultural advisory layer, and treatment/containment recommendations. |
 | **Module 4: APMC Mandi & Spray Weather** | ✅ Completed | `53b592b` | Live APMC Mandi commodity rates, daily trend discovery, 7-day spray feasibility weather hub with drift and wash-off rules. |
 | **Module 5: Glassmorphic UI Foundation** | ✅ Completed | `c482df1` | Vite + React 18 TypeScript scaffold, Vanilla CSS design tokens, glassmorphic layout, active navigation indicators. |
 | **Module 6: Full UI & Customization** | ✅ Completed | `29a0f7d` | Complete Dashboard, Drone Studio, Farm Khata, Mandi Weather pages, custom 5-shade teal palette, Light/Dark mode, 6 Indian languages. |
@@ -56,7 +56,7 @@ This document tracks all development milestones, architectural decisions, test r
   - `backend/app/routers/drone.py` (`/api/v1/drone/flights`, `/api/v1/drone/ingest`, `/api/v1/drone/scans/{crop_id}`)
 - **Key Features**:
   - High-res multipart image ingestion with GPS and altitude telemetry extraction.
-  - Multimodal AI pathology analysis (Gemini 2.5 Flash / Vision) identifying disease names, severity levels, affected leaf quadrant, and dual organic/chemical prescriptions.
+  - Soybean UAV disease classification (Healthy/Mosaic/Rust/Semilooper Pest) with EfficientNetB0 confidence, followed by Gemini `gemini-flash-latest` treatment, containment, and prevention guidance. Spatial localization is not claimed by the classifier.
   - Robust offline heuristic fallback for uninterrupted field operations.
 - **Commit**: `203188e feat(ai-drone): drone ingestion pipeline & vision plant pathology`
 
@@ -148,5 +148,5 @@ This document tracks all development milestones, architectural decisions, test r
 - **Authentication**: Verified demo farmer instant login (`ramesh@krishikhata.com`).
 - **Theming**: Toggled light and dark mode; verified custom teal palette surfaces.
 - **Localization**: Switched to Hindi (`हिन्दी`) and Marathi (`मराठी`); verified native script rendering across Dashboard, Drone Studio, and Khata ledger.
-- **Drone Studio**: Ingested leaf image samples, triggered Gemini Vision AI doctor, and verified prescription display.
+- **Drone Studio**: Ingested drone image batches, ran the trained soybean UAV classifier, and verified the diagnosis/treatment advisory display.
 - **Recorded Session**: Saved to artifacts directory (`farming_assist_branding.webp`).

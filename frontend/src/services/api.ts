@@ -78,7 +78,17 @@ async function customFetch<T>(endpoint: string, options: RequestInit = {}): Prom
     let errorDetail = 'Network request failed';
     try {
       const err = await response.json();
-      errorDetail = err.detail || JSON.stringify(err);
+      if (Array.isArray(err.detail)) {
+        // FastAPI validation errors: [{ loc: [..., field], msg }, ...]
+        errorDetail = err.detail
+          .map((d: { loc?: (string | number)[]; msg?: string }) => {
+            const field = d.loc?.[d.loc.length - 1];
+            return field ? `${String(field).replace(/_/g, ' ')}: ${d.msg}` : d.msg;
+          })
+          .join('; ');
+      } else {
+        errorDetail = typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail ?? err);
+      }
     } catch {
       errorDetail = response.statusText;
     }

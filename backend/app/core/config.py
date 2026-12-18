@@ -22,6 +22,8 @@ class Settings(BaseSettings):
 
     # AI & Vision
     GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-flash-latest"
+    SOYA_MODEL_PATH: str = str(BASE_DIR / "models" / "soya_final_best.keras")
 
     # Mandi & Weather
     DATAGOV_API_KEY: str = ""

@@ -41,6 +41,30 @@ def create_mock_leaf_image(lesion: bool = True) -> bytes:
     img.save(buf, format="JPEG")
     return buf.getvalue()
 
+
+def fake_soybean_analysis(image_path: str):
+    """Test double for the production ML + advisory service."""
+    async def _result():
+        return {
+            "crop_name": "Soybean",
+            "crop_confidence": 100.0,
+            "growth_stage": None,
+            "growth_stage_confidence": None,
+            "disease_name": "Rust",
+            "confidence_score": 94.2,
+            "severity": "MEDIUM",
+            "affected_quadrant": "Whole captured frame (test double)",
+            "organic_remedy": "Use integrated crop-health management and consult local agricultural guidance.",
+            "chemical_remedy": "Use only locally registered treatment according to the current product label.",
+            "preventive_plan": "Scout surrounding canopy and rescan for new symptoms.",
+            "raw_inference_metadata": {
+                "ml_engine": "EfficientNetB0",
+                "advisory_engine": "gemini-flash-latest",
+                "status": "test_double",
+            },
+        }
+    return _result()
+
 async def _setup_plot(client: AsyncClient, headers: dict) -> str:
     p_res = await client.post("/api/v1/crops/plots", headers=headers, json={
         "name": "Drone Surveillance Plot",
@@ -82,9 +106,10 @@ async def test_drone_flight_lifecycle():
         assert end_res.json()["ended_at"] is not None
 
 @pytest.mark.asyncio
-async def test_drone_ingest_auto_detects_crop_and_diagnosis():
+async def test_drone_ingest_auto_detects_crop_and_diagnosis(monkeypatch):
     """/ingest no longer takes a crop_id -- the crop, growth stage, and
     disease are all auto-detected from the image against a plot_id."""
+    monkeypatch.setattr("app.routers.drone.analyze_field_image", fake_soybean_analysis)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         token = await get_farmer_token(client, "drone.pilot2@agro.com")
@@ -121,7 +146,8 @@ async def test_drone_ingest_auto_detects_crop_and_diagnosis():
         assert diag["disease_name"] is not None
         assert diag["severity"] in ["LOW", "MEDIUM", "CRITICAL"]
         assert diag["confidence_score"] > 50.0
-        assert diag["estimated_growth_stage"] is not None
+        # The soybean UAV classifier does not estimate growth stage.
+        assert diag["estimated_growth_stage"] is None
         assert len(diag["organic_remedy"]) > 10
         assert len(diag["chemical_remedy"]) > 10
 
@@ -133,10 +159,11 @@ async def test_drone_ingest_auto_detects_crop_and_diagnosis():
         assert scans[0]["diagnosis"] is not None
 
 @pytest.mark.asyncio
-async def test_drone_ingest_batch_and_flight_summary():
+async def test_drone_ingest_batch_and_flight_summary(monkeypatch):
     """A whole field flyover -- multiple images in one call -- gets rolled
     up into a field-level summary, and the same summary is retrievable
     later from the flight itself."""
+    monkeypatch.setattr("app.routers.drone.analyze_field_image", fake_soybean_analysis)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         token = await get_farmer_token(client, "drone.pilot3@agro.com")
@@ -192,3 +219,22 @@ async def test_drone_ingest_batch_rejects_empty_plot_of_someone_else():
             data={"plot_id": plot_id}, files=files,
         )
         assert res.status_code == 404
+
+
+def test_gradcam_overlay_is_saved_next_to_image(tmp_path):
+    """The explainability overlay is written beside the original capture."""
+    import numpy as np
+    from PIL import Image
+    from app.services.vision_ai import save_gradcam_overlay, _jet
+
+    image_path = tmp_path / "capture.jpg"
+    Image.new("RGB", (1200, 675), (40, 120, 40)).save(image_path)
+    heatmap = np.zeros((7, 7), dtype=np.float32)
+    heatmap[3, 3] = 1.0
+
+    name = save_gradcam_overlay(str(image_path), heatmap)
+
+    assert name == "capture_gradcam.jpg"
+    with Image.open(tmp_path / name) as overlay:
+        assert overlay.size == (960, 540)
+    assert _jet(np.array([0.0, 1.0])).shape == (2, 3)
