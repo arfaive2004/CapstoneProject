@@ -27,7 +27,10 @@ async def lifespan(app: FastAPI):
         logging.getLogger("seed_demo").exception("Demo account seeding failed; continuing startup.")
     # Load the soybean model in the background so the first diagnosis after a
     # (cold) start does not wait for TensorFlow to load the network.
-    asyncio.get_running_loop().run_in_executor(None, _warm_up_model)
+    # Disabled on small hosts (PRELOAD_MODEL=0), where loading TensorFlow at
+    # startup starves the health check; the model then loads on first use.
+    if os.environ.get("PRELOAD_MODEL", "1") != "0":
+        asyncio.get_running_loop().run_in_executor(None, _warm_up_model)
     yield
 
 

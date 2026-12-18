@@ -9,6 +9,8 @@ services:
     envVars:
       - key: ENVIRONMENT
         value: production
+      - key: PRELOAD_MODEL
+        value: "0"
       - key: SECRET_KEY
         generateValue: true
       - key: GEMINI_API_KEY
