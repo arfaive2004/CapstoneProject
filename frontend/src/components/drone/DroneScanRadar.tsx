@@ -83,13 +83,16 @@ export const DroneScanRadar: React.FC<DroneScanRadarProps> = ({
         borderRadius: 'var(--radius-full)',
         padding: '3px 12px',
         fontSize: '0.72rem',
-        color: 'var(--emerald-primary)',
+        color: '#34d399',
         letterSpacing: '0.04em',
         textTransform: 'uppercase',
         fontWeight: 600,
-        whiteSpace: 'nowrap'
+        whiteSpace: 'nowrap',
+        maxWidth: '92%',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis'
       }}>
-        SCANNER: {quadrantLabel}
+        SCANNER: {quadrantLabel.startsWith('Whole') ? 'Whole frame' : quadrantLabel}
       </div>
     </div>
   );

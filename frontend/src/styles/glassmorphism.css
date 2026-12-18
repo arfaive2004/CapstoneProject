@@ -199,3 +199,18 @@
 .animate-float {
   animation: float-hud 3s ease-in-out infinite;
 }
+
+/* Light theme: darker badge text for contrast on light surfaces */
+[data-theme="light"] .badge-info {
+  color: #075985;
+  border-color: rgba(3, 105, 161, 0.35);
+  background: rgba(14, 165, 233, 0.12);
+}
+
+[data-theme="light"] .badge-warning {
+  color: #92400e;
+}
+
+[data-theme="light"] .badge-critical {
+  color: #b91c1c;
+}
