@@ -1,239 +1,217 @@
-# 🌾 Farming Assist
-### Next-Gen Agritech & Farm Ledger Operating System
+# Farming Assist
 
-[![Python](https://img.shields.io/badge/Python-3.13%2B-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-18-61dafb.svg)](https://reactjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0%2B-3178c6.svg)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-8.0%2B-646cff.svg)](https://vitejs.dev/)
-[![CSS](https://img.shields.io/badge/Style-Vanilla%20CSS%20Glassmorphism-027b7f.svg)](frontend/src/styles/glassmorphism.css)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+**Smart agricultural ledger and farm management for soybean farmers, with drone-based AI disease diagnosis.**
 
-**Farming Assist** is an end-to-end intelligent agricultural operating system and double-entry farm ledger designed specifically for modern farmers, agronomists, and lending institutions. It bridges aerial drone computer vision, physiological crop growth tracking, agricultural accounting, and hyper-local meteorological intelligence into a unified glassmorphic workspace.
+**Live demo:** https://farming-assist.onrender.com (free hosting: the first visit after 15 idle minutes takes about 50 seconds to wake up; use *Instant Demo Login*)
 
----
+![Python](https://img.shields.io/badge/Python-3.12-blue.svg)
+![FastAPI](https://img.shields.io/badge/FastAPI-async-009688.svg)
+![React](https://img.shields.io/badge/React-19-61dafb.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-2.21-ff6f00.svg)
 
-## ✨ Key System Features
+Farming Assist brings the everyday records and decisions of a small soybean farm into one web app: plots and crops, growth stage from Growing Degree Days, an income/expense ledger (Khata) with labour wages and a Kisan Credit Card appraisal, drone-image disease diagnosis, mandi prices and a spray-safety weather forecast. Every module shares the farm's own data, and the interface works in six Indian languages, in light and dark themes, on phones, tablets and desktops.
 
-### 1. 🛸 Autonomous Drone Studio & Field Vision AI
-- **Whole-Field Flyover Batches**: Upload every photo from one flyover pass in a single request — no per-photo crop selection. GPS is read straight from each photo's own EXIF geotag, falling back to the plot's recorded location only when a photo has none.
-- **Soybean UAV Analysis**: The Drone Studio is now explicitly backed by the trained soybean UAV classifier. Each image is classified as Healthy, Mosaic, Rust, or Semilooper Pest; the model confidence is stored with the scan. Spatial disease localization is not claimed by this classifier.
-- **Soybean UAV Disease AI**: Uses the trained `soya_final_best.keras` EfficientNetB0 classifier on real UAV imagery to classify **Healthy, Mosaic, Rust, or Semilooper Pest** and return a model confidence score. The diagnosis is then passed to **Gemini `gemini-flash-latest`** for grounded treatment, medication guidance, containment, and prevention advice. The classifier is image-level; it does not claim pixel-level disease localization.
-- **Agricultural Advisory**: The ML diagnosis and confidence are passed to Gemini `gemini-flash-latest`, which generates treatment, containment and prevention guidance. Chemical guidance is instructed to defer to current locally registered product labels and agricultural advice; the classifier itself contains no medication database.
-- **Dynamic Radar HUD**: Rotating SVG radar scanner reflecting active flight telemetry and affected canopy sectors.
-
-### 2. 🌡️ Growing Degree Day (GDD) Thermal Crop Stage Engine
-- **Heat Unit Accumulation**: Connects directly to Open-Meteo temperature archives and forecasts from sowing date:
-  $$\text{GDD} = \sum \max\left(0, \frac{T_{\max} + T_{\min}}{2} - T_{\text{base}}\right)$$
-- **Phenological Stage Tracking**: Maps cumulative thermal units against crop base temperatures ($T_{\text{base}}$), automatically transitioning through Emergence, Squaring/Vegetative, Flowering, and Boll Opening/Maturity.
-- **Interactive SVG Gauge**: Circular progress visualization comparing current accumulation against target thermal maturity.
-
-### 3. 📒 Smart Double-Entry Farm Ledger (Khata) & Labor Payroll
-- **Farm Bookkeeping**: Real-time revenue and expenditure tracking categorized by agricultural operations (Seeds, Fertilizers, Agrochemicals, Diesel, Harvesting, Subsidies, Mandi sales).
-- **Labor Sub-Ledger**: Tracks field laborer attendance, piece-rate wages, task allocations (weeding, spraying, picking), advance payouts, and one-click wage settlement.
-- **Kisan Credit Card (KCC) Bank Appraisal**: Calculates eligible crop loan limits based on NABARD scales of finance and cultivated acreage, with a print-ready underwriting appraisal document.
-
-### 4. 📈 APMC Mandi Market Intelligence & 7-Day Spray Advisory
-- **Mandi Price Discovery**: Real-time modal price benchmarks, daily price trends, arrival tonnages, and MSP comparisons across commodities and agricultural mandis.
-- **Agrochemical Spray Feasibility Radar**: Hyper-local 7-day weather evaluation preventing pesticide wash-off (precipitation $> 40\%$) and drift risk (wind speed $> 15\text{ km/h}$).
-
-### 5. 🎨 Custom Teal Oceanic Glassmorphism & Theme Engine
-- **Tailored 5-Shade Palette**: Custom teal oceanic aesthetic across dark and light surfaces:
-  - Light Seafoam: `#95c1c0`
-  - Sage Teal: `#58a4a7`
-  - Vibrant Peacock Teal: `#027b7f`
-  - Deep Ocean Teal: `#015457`
-  - Obsidian Spruce: `#013337`
-- **Light & Dark Mode**: Seamless toggle with zero layout shift and automatic `localStorage` persistence.
-
-### 6. 🌐 6 Indian Languages Localization Engine
-- Full interface localization supporting native scripts:
-  - **English**
-  - **हिन्दी (Hindi)**
-  - **मराठी (Marathi)**
-  - **తెలుగు (Telugu)**
-  - **ਪੰਜਾਬੀ (Punjabi)**
-  - **ગુજરાતી (Gujarati)**
+Capstone project, Department of Computer Science and Engineering, VIT Bhopal University.
 
 ---
 
-## 🏛️ System Architecture
+## Features
+
+| Module | What it does |
+| --- | --- |
+| **Farm and crop** | Plots with area, GPS location and soil type; soybean crop cycles whose growth stage comes from Growing Degree Days computed with real Open-Meteo temperatures. First-run setup form for new farmers. |
+| **Drone Studio** | Upload the photos of a field flyover. Each photo is classified as **Healthy, Mosaic, Rust or Semilooper pest** by a trained EfficientNetB0 model, with a confidence score, a **Grad-CAM heatmap**, all four class probabilities and a **low-confidence warning** (below 60%). GPS is read from each photo's EXIF geotag, otherwise the plot location is used. |
+| **AI advisory** | The predicted class is passed to Google Gemini (`gemini-flash-latest`) for treatment, containment and prevention advice. Gemini never sees the image, cannot change the diagnosis, and is told not to invent doses or brands. If Gemini is slow (>20 s) or unavailable, a conservative built-in advisory is used. |
+| **Farm Khata** | Income and expense entries by category and crop, labour sub-ledger with automatic balances, and a printable Kisan Credit Card (KCC) loan appraisal. |
+| **Mandi and weather** | APMC prices from data.gov.in (12-hour cache) and a 7-day Open-Meteo forecast turned into a daily spray decision (wash-off, drift and heat rules). |
+| **Access** | bcrypt-hashed passwords, JWT access/refresh tokens, every query scoped to the signed-in user; six languages (English, Hindi, Marathi, Telugu, Punjabi, Gujarati); responsive layout with a slide-in menu on phones. |
+
+---
+
+## Disease diagnosis
 
 ```text
-                                  ┌──────────────────────────────────────────────────┐
-                                  │             Farming Assist Frontend              │
-                                  │      (Vite + React 18 + TS + Vanilla CSS)        │
-                                  └──────────────────────┬───────────────────────────┘
-                                                         │ HTTP / REST (JWT Auth)
-                                                         ▼
-                                  ┌──────────────────────────────────────────────────┐
-                                  │              FastAPI Backend Engine              │
-                                  │         (Python 3.13, Async SQLAlchemy 2.0)      │
-                                  └──────┬───────────────┬───────────────────┬───────┘
-                                         │               │                   │
-                     ┌───────────────────┴──────┐ ┌──────┴──────────┐ ┌──────┴─────────────┐
-                     ▼                          ▼ ▼                  ▼ ▼                     ▼
-             ┌───────────────┐          ┌──────────────┐     ┌──────────────┐       ┌──────────────┐
-             │ SQLite / PG   │          │ Gemini LLM   │     │  Open-Meteo  │       │  APMC Mandi  │
-             │ Async Engine  │          │ AI Pathology │     │  Weather API │       │ Market Rates │
-             └───────────────┘          └──────────────┘     └──────────────┘       └──────────────┘
+Drone Studio photos ──► store file + GPS (EXIF or plot) ──► RGB, resize to 224×224×3
+        │
+        ▼
+EfficientNetB0 classifier ──► class + confidence + Grad-CAM heatmap
+        │
+        ▼
+Gemini advisory (≤20 s, else built-in advice) ──► diagnosis record shown in Drone Studio
 ```
+
+Photos are sent one per request, so large flyovers work on small servers and one failed photo does not stop the rest.
+
+### Model
+
+| | |
+| --- | --- |
+| Dataset | MH-SoyaHealthVision, UAV subset ([Hugging Face](https://huggingface.co/datasets/Project-AgML/MH_SoyaHealthVision_disease_classification_uav), [Mendeley Data](https://data.mendeley.com/datasets/hkbgh5s3b7/1)) — 2,842 RGB images, DJI Mini 4 Pro, 12–25 m altitude, Sangli and Satara districts, Maharashtra |
+| Classes | Healthy (280), Mosaic (772), Rust (1,000), Semilooper_Pest (790) |
+| Split | 80% training (2,273) / 20% held-out validation (569) |
+| Model | EfficientNetB0 (ImageNet), two-stage transfer learning, balanced class weights |
+| File | `backend/models/soya_final_best.keras` |
+
+| Metric (569 held-out images) | Value |
+| --- | --- |
+| Multi-class accuracy | **92.09%** |
+| Macro precision / recall / F1 | 0.9334 / 0.9087 / 0.9172 |
+| Weighted F1 | 0.9217 |
+
+**Limitations:** there is no independent test split (the held-out set was also used for checkpoint selection), all images come from one dataset and region, the model classifies whole images (Grad-CAM is an explanation aid, not a measured infected area), and Gemini's advice has not been reviewed by an agronomist.
 
 ---
 
-## 📂 Repository Structure
+## Tech stack
+
+- **Frontend:** React 19, TypeScript, Vite, plain CSS design tokens, lucide-react
+- **Backend:** FastAPI (async Python), Pydantic v2, SQLAlchemy 2.0, Alembic, PostgreSQL or SQLite
+- **AI:** TensorFlow 2.21 / Keras 3 (EfficientNetB0), Google GenAI SDK (Gemini)
+- **Data:** Open-Meteo (ERA5 archive and forecast), data.gov.in APMC prices
+- **Auth:** bcrypt, JWT (python-jose)
+
+## Repository structure
 
 ```text
 Farming-Assist/
 ├── backend/
-│   ├── models/             # Trained ML artifacts (soya_final_best.keras)
 │   ├── app/
-│   │   ├── core/           # Security, native bcrypt, JWT, and async database engine
-│   │   ├── models/         # SQLAlchemy 2.0 async ORM models (User, Crop, Drone, Khata)
-│   │   ├── routers/        # Modular API endpoints (auth, crops, drone, khata, market)
-│   │   ├── schemas/        # Pydantic V2 validation schemas
-│   │   ├── services/       # Agronomy GDD, Vision AI Doctor, Mandi, Weather engines
-│   │   └── main.py         # FastAPI application entry point
-│   ├── tests/              # Pytest test suite (16 comprehensive async tests)
-│   ├── requirements.txt    # Python dependencies
-│   └── .env.example        # Environment variables template
+│   │   ├── core/        # settings, database, security, demo-account seeding
+│   │   ├── models/      # SQLAlchemy models (users, plots, crops, khata, drone)
+│   │   ├── routers/     # REST endpoints (auth, crops, khata, drone, market/weather)
+│   │   ├── schemas/     # Pydantic request/response schemas
+│   │   ├── services/    # GDD agronomy, disease diagnosis, weather, mandi
+│   │   └── main.py      # FastAPI app (also serves the built frontend in production)
+│   ├── models/          # trained soybean classifier (.keras)
+│   ├── alembic/         # database migrations
+│   ├── tests/           # pytest suite
+│   └── requirements.txt
 ├── frontend/
-│   ├── src/
-│   │   ├── components/     # Glassmorphic UI components (Radar, Gauge, Layout)
-│   │   ├── context/        # Auth, Theme (Light/Dark), and Language Contexts
-│   │   ├── i18n/           # Translations for 6 Indian languages
-│   │   ├── pages/          # Dashboard, DroneStudio, KhataPage, MandiWeatherPage, AuthPage
-│   │   ├── services/       # Typed API client
-│   │   └── styles/         # Vanilla CSS design tokens & glassmorphism system
-│   ├── index.html          # HTML5 entry with Google Fonts
-│   ├── package.json        # Frontend dependencies
-│   └── vite.config.ts      # Vite configuration
-├── README.md               # Project documentation
-└── PROGRESS.md             # Development milestones & commit tracking
+│   └── src/             # pages, components, contexts, i18n, styles, typed API client
+├── Dockerfile           # one image: builds the frontend, runs the backend
+└── render.yaml          # Render blueprint
 ```
 
 ---
 
-## 🚀 Quickstart & Installation
+## Run it locally
 
-### Prerequisites
-- **Python**: 3.11+ (Python 3.13 recommended)
-- **Node.js**: 18+ (Node 22 or 24 recommended)
-- **Git**
+**Requirements:** Python 3.12 (TensorFlow 2.21 has no wheels for 3.14), Node.js 18+, Git.
 
-### 1. Backend Setup
+### 1. Backend
 
 ```bash
-# Navigate to backend directory
 cd backend
-
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate
-
-# Install dependencies
+python3.12 -m venv venv
+source venv/bin/activate          # Windows (Git Bash): source venv/Scripts/activate
 pip install -r requirements.txt
-
-# Configure environment variables — edit .env after copying:
-#   DATABASE_URL     -> your PostgreSQL connection string (or leave the
-#                        SQLite default for a zero-setup local run)
-#   GEMINI_API_KEY    -> from https://ai.google.dev. Used for the post-classification
-#                        agricultural treatment/containment advisory. The trained
-#                        soybean classifier itself runs locally from the bundled model.
-#   DATAGOV_API_KEY   -> optional, from https://data.gov.in — enables live
-#                        APMC Mandi prices. Without it, a static fallback
-#                        rate list is shown to all accounts.
-cp .env.example .env
-
-# Apply database migrations (run from the repo root, not backend/)
-cd .. && alembic upgrade head && cd backend
-
-# Run FastAPI development server
-# (On first boot this also auto-seeds the demo account — see below)
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+cp .env.example .env              # then add your GEMINI_API_KEY
+uvicorn app.main:app --port 8000
 ```
 
-Interactive API documentation will be accessible at:
-- **Swagger UI**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-- **ReDoc**: [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
+Tables are created on first start, and a demo account is seeded. With no `DATABASE_URL`, SQLite is used at `backend/krishi_khata.db`. API docs: http://127.0.0.1:8000/docs
 
-### 2. Frontend Setup
+### 2. Frontend
 
-```bash
-# Navigate to frontend directory
-cd ../frontend
-
-# Install dependencies
-npm install
-
-# Start Vite dev server
-npm run dev -- --host 127.0.0.1 --port 5173
-```
-
-Open your browser at **`http://127.0.0.1:5173/`**.
-
----
-
-## 🔑 Demo Reviewer Account
-
-For quick evaluation without manual signup, a single seeded account demonstrates every module (plots, crops with live GDD staging, khata ledger, labor payroll, KCC loan appraisal, and drone/vision-AI scans). It's provisioned automatically the first time the backend starts (idempotent — safe on every restart) and is the **only** place synthetic data exists; real signups start completely empty.
-
-- **Email / Phone**: `admin@krishikhata.com`
-- **Password**: `admin123`
-- *(Or click the **Instant Demo Login** button directly on the login screen)*
-
-To force a clean reset before a live demo:
-```bash
-cd backend
-python -m scripts.seed_demo --reset
-```
-
----
-
-## 🧪 Testing & Verification
-
-### Run Backend Unit & Integration Tests
-```bash
-cd backend
-source venv/bin/activate
-pytest tests/ -v
-```
-*Executes all 21 test cases across Auth, Crops, GDD thermal calculations, Drone ingestion (single + batch flyover), Khata double-entry ledger, and Mandi price discovery.*
-
-### Build Frontend Production Bundle
 ```bash
 cd frontend
-npm run build
+npm install
+npm run dev
 ```
-*Validates zero TypeScript errors and compiles production distribution bundle in ~150ms.*
+
+Open http://localhost:5173. The Vite dev server forwards `/api` and `/uploads` to the backend.
+
+### Demo account
+
+Click **Instant Demo Login** on the sign-in page (`admin@krishikhata.com` / `admin123`). It holds two soybean fields in Sangli and Satara with ledger and labour records, and no drone scans until you upload photos. Reset it with `python -m scripts.seed_demo --reset` from `backend/`.
+
+For test photos, download a few UAV images from the MH-SoyaHealthVision dataset linked above.
+
+### Configuration (`backend/.env`)
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Gemini advisory; without it the built-in advisory is used | empty |
+| `GEMINI_MODEL` | Gemini model name | `gemini-flash-latest` |
+| `ADVISORY_TIMEOUT_S` | Seconds to wait for Gemini before using the built-in advisory | `20` |
+| `DATABASE_URL` | e.g. `postgresql+asyncpg://user:pass@host:5432/db` | SQLite file in `backend/` |
+| `SECRET_KEY` | JWT signing key — set a long random value in production | development value |
+| `DATAGOV_API_KEY` | Live APMC prices; without it reference prices are shown | empty |
+| `SOYA_MODEL_PATH` | Path to the `.keras` model | `backend/models/soya_final_best.keras` |
+| `PRELOAD_MODEL` | `0` loads the model on first use instead of at startup (small hosts) | `1` |
 
 ---
 
-## 📡 API Endpoints Reference
+## Tests
+
+```bash
+cd backend
+pytest tests -q
+```
+
+22 tests cover authentication, plots, crops and GDD, the Khata ledger, labour and KCC, drone flights and ingestion, Grad-CAM output, mandi prices, weather rules and demo seeding. The drone tests replace the model and Gemini with a stub, so they check the pipeline, not model accuracy.
+
+```bash
+cd frontend
+npm run build      # type-checks and builds the production bundle
+```
+
+## Deploy to Render
+
+1. In Render choose **New → Blueprint** and point it at this repository; it reads `render.yaml`.
+2. Set `GEMINI_API_KEY` (and optionally `DATAGOV_API_KEY`) and apply.
+
+The Docker image builds the frontend and serves it from the FastAPI app, so the whole system runs as one web service. On the free plan (512 MB) keep uploads to a few photos at a time; `PRELOAD_MODEL=0` is set so the health check passes while TensorFlow loads.
+
+---
+
+## API reference
+
+All paths are relative to `/api/v1`. Interactive docs are at `/docs`.
 
 | Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/signup` | Register new farmer account |
-| `POST` | `/api/v1/auth/login` | JWT OAuth2 token acquisition |
-| `POST` | `/api/v1/auth/refresh` | Refresh expired access token |
-| `GET` | `/api/v1/crops` | List registered farm crops and varieties |
-| `POST` | `/api/v1/crops` | Register new crop with sowing date & base temp |
-| `GET` | `/api/v1/crops/{crop_id}/gdd` | Calculate cumulative GDD thermal units from Open-Meteo |
-| `POST` | `/api/v1/drone/flights/start` | Initiate autonomous drone mission |
-| `POST` | `/api/v1/drone/ingest` | Multipart upload of one drone frame — soybean disease classification + confidence + Gemini treatment advisory |
-| `POST` | `/api/v1/drone/ingest-batch` | Multipart upload of a soybean flyover batch; each image is classified and paired with treatment/containment guidance, with a field-level summary |
-| `GET` | `/api/v1/drone/flights/{flight_id}/summary` | Field-level rollup (dominant crop, severity distribution) for one flight |
-| `GET` | `/api/v1/drone/scans/by-plot/{plot_id}` | Full scan history for a plot, including unmatched crop detections |
-| `GET` | `/api/v1/drone/scans/{crop_id}` | Scan history matched to a specific registered crop |
-| `GET` | `/api/v1/khata/summary` | Double-entry ledger income, expense, and net profit |
-| `POST` | `/api/v1/khata/transactions` | Record farm expenditure or harvest revenue |
-| `GET` | `/api/v1/khata/labor` | Fetch worker attendance and wage records |
-| `POST` | `/api/v1/khata/labor` | Log worker hours and daily wages |
-| `GET` | `/api/v1/khata/kcc-report/{crop_id}`| Generate Kisan Credit Card bank loan appraisal |
-| `GET` | `/api/v1/market/prices` | Query APMC Mandi commodity rates and daily trends |
-| `GET` | `/api/v1/weather/forecast` | 7-day agricultural spray feasibility advisory |
-## Soybean UAV AI integration
+| --- | --- | --- |
+| POST | `/auth/signup` | Register a farmer (account starts empty) |
+| POST | `/auth/login` | Log in with email or phone |
+| POST | `/auth/refresh` | New access token from a refresh token |
+| GET | `/auth/me` | Profile with plots |
+| POST / GET | `/crops/plots` | Create / list plots |
+| POST / GET | `/crops` | Register / list crops |
+| GET | `/crops/{crop_id}` | Crop details |
+| POST | `/crops/{crop_id}/calculate-gdd` | Recompute GDD, stage and daily series |
+| POST / GET | `/khata/transactions` | Add / list ledger entries |
+| GET | `/khata/summary` | Income, expense, profit and category breakdown |
+| POST / GET | `/khata/labor` | Add / list labour records |
+| PATCH | `/khata/labor/{labor_id}` | Update days, advance or status |
+| GET | `/khata/kcc-report/{crop_id}` | Kisan Credit Card appraisal |
+| POST | `/drone/flights/start` | Start a flight session |
+| POST | `/drone/flights/{flight_id}/end` | End a flight session |
+| GET | `/drone/flights` | List flight sessions |
+| GET | `/drone/flights/{flight_id}/summary` | Field summary with geo-referenced pins |
+| POST | `/drone/ingest` | Diagnose one image |
+| POST | `/drone/ingest-batch` | Diagnose one or more images |
+| GET | `/drone/ai/status` | Model file and loaded state |
+| GET | `/drone/scans/by-plot/{plot_id}` | Scan history for a plot |
+| GET | `/drone/scans/{crop_id}` | Scan history for a crop |
+| GET | `/market/prices` | APMC prices (filters: commodity, state, district) |
+| GET | `/weather/forecast` | 7-day forecast with spray advisory |
+| GET | `/health` | Service health |
 
-Drone Studio now uses the bundled `backend/models/soya_final_best.keras` EfficientNetB0 artifact for image-level soybean UAV classification. The model predicts exactly four learned conditions: `Healthy`, `Mosaic`, `Rust`, and `Semilooper_Pest`. The batch endpoint returns a per-image ML diagnosis and confidence; that exact diagnosis/confidence is then passed to the agricultural Gemini advisory layer configured as `gemini-flash-latest`. The classifier does not perform pixel-level segmentation or invent treatment dosage.
+---
 
-For local diagnosis checks, authenticated clients can call `GET /api/v1/drone/ai/status` to confirm the model path and loaded state.
+## Dataset credit
+
+S. Shinde and V. Attar, “An Indian UAV and leaf image dataset for integrated crop health assessment of soybean crop,” *Data in Brief*, vol. 60, art. 111517, 2025. Dataset: MH-SoyaHealthVision, Mendeley Data, V1, doi:10.17632/hkbgh5s3b7.1 (CC BY 4.0).
+
+## Team
+
+| Name | Register No. | Role |
+| --- | --- | --- |
+| Nandika Sharma | 23BCE11737 | Project lead; backend core, authentication, database |
+| Aditya Mishra | 23BCE11643 | Drone monitoring and AI disease diagnosis |
+| Harsh | 23BCE11212 | Agronomy (GDD), weather and spray advisory |
+| Abhyuday Rastogi | 23BCE11007 | Khata ledger, labour and KCC appraisal |
+| Aditya Kumar | 23BCE11367 | Mandi integration, localisation and frontend UI |
+
+Supervisor: **Dr. Nirmala E**, Department of Computer Science and Engineering, VIT Bhopal University.
